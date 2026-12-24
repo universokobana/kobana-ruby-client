@@ -8,6 +8,7 @@
 /tmp/
 .env
 *.gem
+.DS_Store
 
 # rspec failure tracking
 .rspec_status
