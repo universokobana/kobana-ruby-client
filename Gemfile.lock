@@ -33,10 +33,10 @@ GEM
     cpf_cnpj (1.1.0)
     diff-lcs (1.6.2)
     dotenv (3.2.0)
-    drb (2.3.0)
+    drb (2.3.2)
     factory_bot (6.7.0)
       activesupport (>= 7.0.0)
-    faraday (2.16.0)
+    faraday (2.17.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
       logger
@@ -47,7 +47,7 @@ GEM
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     io-console (0.9.6)
-    json (3.3.1)
+    json (3.3.2)
     language_server-protocol (3.17.0.6)
     lefthook (2.3.3)
     lint_roller (1.1.0)
@@ -117,8 +117,8 @@ GEM
       rubocop-ast (>= 1.47.1, < 2.0)
     ruby-progressbar (1.13.0)
     securerandom (0.4.1)
-    simplecov (1.3.2)
-    test-prof (1.7.0)
+    simplecov (1.3.3)
+    test-prof (1.7.1)
       logger
     timeout (0.6.1)
     tzinfo (2.0.6)
