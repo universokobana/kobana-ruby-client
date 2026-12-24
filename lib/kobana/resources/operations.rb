@@ -104,7 +104,7 @@ module Kobana
         end
       end
 
-      # rubocop:disable Naming/PredicateMethod
+      # rubocop:disable-next Naming/PredicateMethod
       def delete
         response = request(:delete, uri)
         case response[:status]
@@ -115,7 +115,6 @@ module Kobana
           false
         end
       end
-      # rubocop:enable Naming/PredicateMethod
 
       def list_commands(params = {})
         response = request(:get, "#{uri}/commands", params)
