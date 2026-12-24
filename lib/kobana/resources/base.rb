@@ -12,13 +12,10 @@ module Kobana
       class << self
         attr_accessor :primary_key, :api_version, :resource_endpoint, :errors, :default_attributes, :client
 
+        # The bound class is cached on the client, not here: a class-level cache
+        # would keep every client (and its connection) alive forever.
         def with_client(client)
-          @client_classes ||= {}.compare_by_identity
-          @client_classes[client] ||= begin
-            klass = Class.new(self)
-            klass.client = client
-            klass
-          end
+          client.bound_resource_class(self)
         end
 
         def inherited(subclass)

@@ -1,9 +1,7 @@
 plugins:
   - rubocop-performance
   - rubocop-packaging
-
-require:
-  - 'test_prof/rubocop'
+  - test-prof
 
 AllCops:
   TargetRubyVersion: 3.3
