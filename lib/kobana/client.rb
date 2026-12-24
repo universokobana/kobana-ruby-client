@@ -21,6 +21,13 @@ module Kobana
       yield(@configuration) if block_given?
     end
 
+    # Returns the subclass of `resource_class` bound to this client, created once
+    # per client and garbage collected together with it.
+    def bound_resource_class(resource_class)
+      @bound_resource_classes ||= {}
+      @bound_resource_classes[resource_class] ||= Class.new(resource_class).tap { |klass| klass.client = self }
+    end
+
     # Dynamically create resource accessors with metaprogramming
     %i[charge financial admin].each do |resource_type|
       define_method(resource_type) do
