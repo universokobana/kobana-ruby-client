@@ -16,9 +16,25 @@ module Kobana
       @api_version = nil
     end
 
+    # A copy that later changes to this configuration do not reach, not even
+    # those made in place to the custom headers.
+    def snapshot
+      dup.tap { |copy| copy.custom_headers = custom_headers.dup }
+    end
+
+    def same_settings?(other)
+      settings == other.settings
+    end
+
     def inspect
       default_inspect = super
       default_inspect.gsub(/api_token="(.*)"/, "api_token=\"[REDACTED]\"")
+    end
+
+    protected
+
+    def settings
+      [api_token, environment&.to_sym, api_version&.to_sym, custom_headers, debug, open_timeout, timeout]
     end
   end
 end

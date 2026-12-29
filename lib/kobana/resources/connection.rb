@@ -21,8 +21,11 @@ module Kobana
       end
 
       module ClassMethods
-        def headers
-          config = client&.configuration || Kobana.configuration
+        def current_configuration
+          client&.configuration || Kobana.configuration
+        end
+
+        def headers(config = current_configuration)
           {
             "Authorization" => "Bearer #{config.api_token}",
             "Content-Type" => "application/json"
@@ -30,21 +33,33 @@ module Kobana
         end
 
         def connection
-          config = client&.configuration || Kobana.configuration
+          config = current_configuration.snapshot
           # Don't cache connection when debugging to ensure logger works
           return build_connection(config) if config.debug
 
-          @connection ||= build_connection(config)
+          cached = @connection
+          return cached.last if reusable?(cached, config)
+
+          build_connection(config).tap { |connection| @connection = [config, connection] }
         end
 
         private
 
+        # The connection carries the token, headers, base URL and timeouts it was
+        # built with, so it only serves while the configuration stays the same.
+        # Only the last one is kept: one per token would pile up in memory.
+        # Callers read the cache once, so a thread that replaces it in between
+        # cannot hand them the connection of another token.
+        def reusable?(cached, config)
+          !cached.nil? && cached.first.same_settings?(config)
+        end
+
         def build_connection(config)
-          Faraday.new(url: base_url) do |faraday|
+          Faraday.new(url: base_url(config)) do |faraday|
             faraday.request :url_encoded
             faraday.request :json
             faraday.adapter Faraday.default_adapter
-            faraday.headers = headers
+            faraday.headers = headers(config)
             apply_timeouts(faraday, config)
             faraday.response :logger, logger if config.debug
           end
@@ -60,19 +75,22 @@ module Kobana
         public
 
         def multipart_connection
-          config = client&.configuration || Kobana.configuration
+          config = current_configuration.snapshot
           # Don't cache connection when debugging
           return build_multipart_connection(config) if config.debug
 
-          @multipart_connection ||= build_multipart_connection(config)
+          cached = @multipart_connection
+          return cached.last if reusable?(cached, config)
+
+          build_multipart_connection(config).tap { |connection| @multipart_connection = [config, connection] }
         end
 
         def build_multipart_connection(config)
-          Faraday.new(url: base_url) do |faraday|
+          Faraday.new(url: base_url(config)) do |faraday|
             faraday.request :multipart
             faraday.request :url_encoded
             faraday.adapter :net_http
-            faraday.headers = headers.merge(
+            faraday.headers = headers(config).merge(
               "Content-Type" => "multipart/form-data"
             )
             apply_timeouts(faraday, config)
@@ -113,8 +131,7 @@ module Kobana
           end
         end
 
-        def base_url
-          config = client&.configuration || Kobana.configuration
+        def base_url(config = current_configuration)
           # Prioritize client configuration api_version over class api_version
           version = config.api_version&.to_sym || api_version&.to_sym
           BASE_URI[version][config.environment&.to_sym]

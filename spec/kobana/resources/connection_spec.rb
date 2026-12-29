@@ -25,6 +25,69 @@ RSpec.describe Kobana::Resources::Connection do
     resource_class.send(:build_multipart_connection, cfg)
   end
 
+  describe "configuration changed after the first request" do
+    let(:resource_class) { Class.new(Kobana::Resources::Charge::Pix) }
+    let(:tokens) { %w[TOKEN_A TOKEN_B TOKEN_A] }
+
+    around do |example|
+      original = Kobana.configuration
+      Kobana.configuration = config
+      example.run
+    ensure
+      Kobana.configuration = original
+    end
+
+    def token_sent(connection)
+      connection.headers["Authorization"]
+    end
+
+    %i[connection multipart_connection].each do |name|
+      context "with #{name}" do
+        subject(:connection) { resource_class.public_send(name) }
+
+        before { resource_class.public_send(name) }
+
+        it "is reused while nothing changes" do
+          expect(resource_class.public_send(name)).to equal(connection)
+        end
+
+        it "sends each new token, and goes back to the first one" do
+          sent = tokens.map do |token|
+            Kobana.configure { |c| c.api_token = token }
+            token_sent(resource_class.public_send(name))
+          end
+
+          expect(sent).to eq(tokens.map { |token| "Bearer #{token}" })
+        end
+
+        it "follows the environment, the API version and the timeouts" do
+          Kobana.configure do |c|
+            c.environment = :production
+            c.api_version = :v1
+            c.timeout = 7
+          end
+
+          expect(connection.url_prefix.to_s).to eq("https://api.kobana.com.br/v1")
+          expect(connection.options.timeout).to eq(7)
+        end
+
+        it "follows a custom header changed in place" do
+          Kobana.configuration.custom_headers["X-Account"] = "1"
+
+          expect(connection.headers["X-Account"]).to eq("1")
+        end
+      end
+    end
+
+    it "follows a client reconfigured after its first request" do
+      client = Kobana::Client.new(api_token: "TOKEN_A")
+      client.charge.pix.connection
+      client.configure { |c| c.api_token = "TOKEN_B" }
+
+      expect(token_sent(client.charge.pix.connection)).to eq("Bearer TOKEN_B")
+    end
+  end
+
   describe "HTTP timeouts" do
     it "are nil by default (no behavior change)" do
       conn = build_connection(config)
