@@ -51,6 +51,10 @@ end
 
 Replace `'YOUR_API_TOKEN'` with your actual API key from the corresponding environment.
 
+You can call `Kobana.configure` again to switch to another token: the next requests use it.
+
+The configuration is shared by the whole process, though. If more than one thread uses different tokens at the same time (Puma, Sidekiq), one thread can switch the token of another. In that case, use one `Kobana::Client` per account, as below.
+
 #### Multi-Client Configuration (Multiple API Tokens)
 
 For applications that need to work with multiple Kobana accounts simultaneously (e.g., multi-tenant applications), you can create multiple client instances:
